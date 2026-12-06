@@ -1,196 +1,332 @@
 import React from 'react';
 import Icon from '../../../components/AppIcon';
 
-const SecurityHeaders = ({ headers = {} }) => {
-  const mockHeaders = Object.keys(headers)?.length > 0 ? headers : {
-    'Content-Security-Policy': {
-      present: true,
-      value: `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'`,
-      status: 'good'
-    },
-    'Strict-Transport-Security': {
-      present: true,
-      value: 'max-age=31536000; includeSubDomains',
-      status: 'good'
-    },
-    'X-Frame-Options': {
-      present: true,
-      value: 'DENY',
-      status: 'good'
-    },
-    'X-Content-Type-Options': {
-      present: true,
-      value: 'nosniff',
-      status: 'good'
-    },
-    'X-XSS-Protection': {
-      present: false,
-      value: null,
-      status: 'missing'
-    },
-    'Referrer-Policy': {
-      present: true,
-      value: 'strict-origin-when-cross-origin',
-      status: 'good'
-    },
-    'Permissions-Policy': {
-      present: false,
-      value: null,
-      status: 'missing'
-    }
+const SecurityHeaders = ({ headersData }) => {
+  const mockData = headersData || {
+    headers: [
+      {
+        name: "Strict-Transport-Security",
+        value: "max-age=31536000; includeSubDomains",
+        status: "present",
+        description: "Enforces secure HTTPS connections to the server",
+        recommendation: "Header is properly configured"
+      },
+      {
+        name: "Content-Security-Policy",
+        value: null,
+        status: "missing",
+        description: "Controls resources the user agent is allowed to load for a given page",
+        recommendation: "Implement CSP to prevent XSS attacks"
+      },
+      {
+        name: "X-Frame-Options",
+        value: "DENY",
+        status: "present",
+        description: "Prevents the page from being displayed in a frame",
+        recommendation: "Header is properly configured"
+      },
+      {
+        name: "X-Content-Type-Options",
+        value: "nosniff",
+        status: "present",
+        description: "Prevents MIME type sniffing",
+        recommendation: "Header is properly configured"
+      },
+      {
+        name: "Referrer-Policy",
+        value: "strict-origin-when-cross-origin",
+        status: "present",
+        description: "Controls how much referrer information is included with requests",
+        recommendation: "Header is properly configured"
+      },
+      {
+        name: "X-XSS-Protection",
+        value: null,
+        status: "missing",
+        description: "Enables XSS filtering in older browsers",
+        recommendation: "Add X-XSS-Protection: 1; mode=block"
+      },
+      {
+        name: "Permissions-Policy",
+        value: null,
+        status: "missing",
+        description: "Controls which browser features can be used",
+        recommendation: "Consider implementing Permissions-Policy for enhanced security"
+      }
+    ],
+    securityScore: 71,
+    totalHeaders: 7,
+    presentHeaders: 4,
+    missingHeaders: 3,
+    recommendations: [
+      {
+        priority: "high",
+        header: "Content-Security-Policy",
+        description: "Implement a Content Security Policy to prevent XSS attacks and data injection",
+        example: "Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'"
+      },
+      {
+        priority: "medium",
+        header: "X-XSS-Protection",
+        description: "Enable XSS protection for legacy browser support",
+        example: "X-XSS-Protection: 1; mode=block"
+      },
+      {
+        priority: "low",
+        header: "Permissions-Policy",
+        description: "Control browser feature access for enhanced privacy",
+        example: "Permissions-Policy: camera=(), microphone=(), geolocation=()"
+      }
+    ]
   };
 
-  const getHeaderStatus = (status) => {
-    switch (status) {
-      case 'good':
-        return {
-          color: 'text-success',
-          bgColor: 'bg-success/10',
-          icon: 'CheckCircle',
-          label: 'Present'
-        };
-      case 'warning':
-        return {
-          color: 'text-warning',
-          bgColor: 'bg-warning/10',
-          icon: 'AlertTriangle',
-          label: 'Weak'
-        };
+  const getStatusColor = (status) => {
+    switch (status?.toLowerCase()) {
+      case 'present':
+        return 'bg-success/10 border-success/20 text-success';
       case 'missing':
-        return {
-          color: 'text-error',
-          bgColor: 'bg-error/10',
-          icon: 'XCircle',
-          label: 'Missing'
-        };
+        return 'bg-error/10 border-error/20 text-error';
+      case 'weak':
+        return 'bg-warning/10 border-warning/20 text-warning';
       default:
-        return {
-          color: 'text-muted-foreground',
-          bgColor: 'bg-muted/10',
-          icon: 'HelpCircle',
-          label: 'Unknown'
-        };
+        return 'bg-muted/10 border-muted/20 text-muted-foreground';
     }
   };
 
-  const getHeaderDescription = (headerName) => {
-    const descriptions = {
-      'Content-Security-Policy': 'Prevents XSS attacks by controlling resource loading',
-      'Strict-Transport-Security': 'Forces HTTPS connections for enhanced security',
-      'X-Frame-Options': 'Prevents clickjacking attacks by controlling framing',
-      'X-Content-Type-Options': 'Prevents MIME type sniffing vulnerabilities',
-      'X-XSS-Protection': 'Enables browser XSS filtering (legacy header)',
-      'Referrer-Policy': 'Controls referrer information sent with requests',
-      'Permissions-Policy': 'Controls browser feature access and permissions'
-    };
-    return descriptions?.[headerName] || 'Security header for web application protection';
+  const getStatusIcon = (status) => {
+    switch (status?.toLowerCase()) {
+      case 'present':
+        return 'CheckCircle';
+      case 'missing':
+        return 'XCircle';
+      case 'weak':
+        return 'AlertTriangle';
+      default:
+        return 'HelpCircle';
+    }
   };
 
-  const calculateSecurityScore = () => {
-    const totalHeaders = Object.keys(mockHeaders)?.length;
-    const presentHeaders = Object.values(mockHeaders)?.filter(h => h?.present)?.length;
-    return Math.round((presentHeaders / totalHeaders) * 100);
+  const getPriorityColor = (priority) => {
+    switch (priority?.toLowerCase()) {
+      case 'high':
+        return 'bg-error/10 border-error/20 text-error';
+      case 'medium':
+        return 'bg-warning/10 border-warning/20 text-warning';
+      case 'low':
+        return 'bg-success/10 border-success/20 text-success';
+      default:
+        return 'bg-muted/10 border-muted/20 text-muted-foreground';
+    }
   };
 
-  const securityScore = calculateSecurityScore();
-  const scoreColor = securityScore >= 80 ? 'text-success' : securityScore >= 60 ? 'text-warning' : 'text-error';
+  const getScoreColor = (score) => {
+    if (score >= 80) return 'text-success';
+    if (score >= 60) return 'text-warning';
+    return 'text-error';
+  };
 
   return (
-    <div className="bg-card border border-border rounded-lg p-6 shadow-cyber">
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center space-x-2">
-          <Icon name="Shield" size={20} className="text-primary" />
-          <h3 className="text-lg font-semibold text-foreground">
-            Security Headers
-          </h3>
+    <div className="space-y-6">
+      {/* Security Headers Overview */}
+      <div className="bg-card border border-border rounded-lg p-6">
+        <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center space-x-2">
+          <Icon name="Shield" size={20} />
+          <span>Security Headers Overview</span>
+        </h3>
+        
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+          <div className="bg-muted/30 rounded-lg p-4">
+            <div className="flex items-center space-x-2 mb-2">
+              <Icon name="Award" size={16} className="text-muted-foreground" />
+              <span className="text-sm font-medium text-muted-foreground">Security Score</span>
+            </div>
+            <p className={`text-2xl font-bold ${getScoreColor(mockData?.securityScore)}`}>
+              {mockData?.securityScore}/100
+            </p>
+          </div>
+          
+          <div className="bg-muted/30 rounded-lg p-4">
+            <div className="flex items-center space-x-2 mb-2">
+              <Icon name="CheckCircle" size={16} className="text-success" />
+              <span className="text-sm font-medium text-muted-foreground">Present</span>
+            </div>
+            <p className="text-2xl font-bold text-success">{mockData?.presentHeaders}</p>
+          </div>
+          
+          <div className="bg-muted/30 rounded-lg p-4">
+            <div className="flex items-center space-x-2 mb-2">
+              <Icon name="XCircle" size={16} className="text-error" />
+              <span className="text-sm font-medium text-muted-foreground">Missing</span>
+            </div>
+            <p className="text-2xl font-bold text-error">{mockData?.missingHeaders}</p>
+          </div>
+          
+          <div className="bg-muted/30 rounded-lg p-4">
+            <div className="flex items-center space-x-2 mb-2">
+              <Icon name="List" size={16} className="text-muted-foreground" />
+              <span className="text-sm font-medium text-muted-foreground">Total Checked</span>
+            </div>
+            <p className="text-2xl font-bold text-foreground">{mockData?.totalHeaders}</p>
+          </div>
         </div>
-        <div className={`text-lg font-bold ${scoreColor}`}>
-          {securityScore}%
+
+        {/* Progress Bar */}
+        <div className="mb-4">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-sm font-medium text-foreground">Security Headers Implementation</span>
+            <span className="text-sm text-muted-foreground">
+              {Math.round((mockData?.presentHeaders / mockData?.totalHeaders) * 100)}%
+            </span>
+          </div>
+          <div className="w-full bg-muted rounded-full h-2">
+            <div
+              className={`h-2 rounded-full transition-all duration-1000 ease-out ${
+                mockData?.securityScore >= 80 
+                  ? 'bg-success' 
+                  : mockData?.securityScore >= 60 
+                    ? 'bg-warning' :'bg-error'
+              }`}
+              style={{ width: `${(mockData?.presentHeaders / mockData?.totalHeaders) * 100}%` }}
+            />
+          </div>
         </div>
       </div>
-      {/* Headers List */}
-      <div className="space-y-4">
-        {Object.entries(mockHeaders)?.map(([headerName, headerData]) => {
-          const status = getHeaderStatus(headerData?.status);
-          
-          return (
-            <div key={headerName} className="border border-border rounded-lg p-4">
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center space-x-2">
-                  <Icon name={status?.icon} size={16} className={status?.color} />
-                  <span className="text-sm font-medium text-foreground">
-                    {headerName}
-                  </span>
+      {/* Headers Analysis */}
+      <div className="bg-card border border-border rounded-lg p-6">
+        <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center space-x-2">
+          <Icon name="List" size={20} />
+          <span>Headers Analysis</span>
+        </h3>
+        
+        <div className="space-y-4">
+          {mockData?.headers?.map((header, index) => (
+            <div key={index} className="border border-border rounded-lg p-4">
+              <div className="flex items-start justify-between mb-3">
+                <div className="flex items-center space-x-3">
+                  <Icon 
+                    name={getStatusIcon(header?.status)} 
+                    size={20} 
+                    className={header?.status === 'present' ? 'text-success' : header?.status === 'missing' ? 'text-error' : 'text-warning'}
+                  />
+                  <div>
+                    <h4 className="text-sm font-semibold text-foreground font-mono">{header?.name}</h4>
+                    <p className="text-xs text-muted-foreground mt-1">{header?.description}</p>
+                  </div>
                 </div>
-                <span className={`text-xs px-2 py-1 rounded-full ${status?.bgColor} ${status?.color} font-medium`}>
-                  {status?.label}
+                <span className={`px-2 py-1 rounded-full border text-xs font-medium ${getStatusColor(header?.status)}`}>
+                  {header?.status?.charAt(0)?.toUpperCase() + header?.status?.slice(1)}
                 </span>
               </div>
-              <p className="text-xs text-muted-foreground mb-2">
-                {getHeaderDescription(headerName)}
-              </p>
-              {headerData?.present && headerData?.value && (
-                <div className="mt-2">
-                  <div className="text-xs font-mono text-muted-foreground bg-muted/30 rounded p-2 break-all">
-                    {headerData?.value?.length > 100 
-                      ? `${headerData?.value?.substring(0, 100)}...` 
-                      : headerData?.value
-                    }
+              
+              {header?.value && (
+                <div className="mb-3">
+                  <span className="text-xs text-muted-foreground">Current Value:</span>
+                  <div className="bg-muted/30 rounded p-2 mt-1">
+                    <code className="text-xs text-foreground font-mono">{header?.value}</code>
                   </div>
                 </div>
               )}
-              {!headerData?.present && (
-                <div className="mt-2 text-xs text-error">
-                  This security header is not implemented. Consider adding it to improve security.
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-      {/* Security Recommendations */}
-      <div className="mt-6 pt-4 border-t border-border">
-        <div className="flex items-center space-x-2 mb-3">
-          <Icon name="Lightbulb" size={16} className="text-warning" />
-          <span className="text-sm font-medium text-foreground">Recommendations</span>
-        </div>
-        
-        <div className="space-y-2">
-          {Object.entries(mockHeaders)?.filter(([, headerData]) => !headerData?.present)?.map(([headerName]) => (
-              <div key={headerName} className="flex items-start space-x-2 text-xs text-muted-foreground">
-                <Icon name="ArrowRight" size={12} className="mt-0.5 flex-shrink-0" />
-                <span>
-                  Implement <span className="font-medium text-foreground">{headerName}</span> to enhance security
-                </span>
+              
+              <div className="flex items-start space-x-2">
+                <Icon 
+                  name={header?.status === 'present' ? 'CheckCircle' : 'AlertCircle'} 
+                  size={14} 
+                  className={header?.status === 'present' ? 'text-success mt-0.5' : 'text-warning mt-0.5'}
+                />
+                <p className="text-xs text-muted-foreground flex-1">{header?.recommendation}</p>
               </div>
-            ))
-          }
-          
-          {Object.values(mockHeaders)?.every(h => h?.present) && (
-            <div className="flex items-center space-x-2 text-xs text-success">
-              <Icon name="CheckCircle" size={12} />
-              <span>All essential security headers are properly configured</span>
             </div>
-          )}
+          ))}
         </div>
       </div>
-      {/* Overall Security Level */}
-      <div className="mt-4 p-3 bg-muted/30 rounded-lg">
-        <div className="flex items-center justify-between">
-          <span className="text-sm text-muted-foreground">
-            Header Security Level:
-          </span>
-          <span className={`text-sm font-medium ${scoreColor}`}>
-            {securityScore >= 80 ? 'Strong' : securityScore >= 60 ? 'Moderate' : 'Weak'}
-          </span>
+      {/* Recommendations */}
+      <div className="bg-card border border-border rounded-lg p-6">
+        <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center space-x-2">
+          <Icon name="Lightbulb" size={20} />
+          <span>Security Recommendations</span>
+        </h3>
+        
+        <div className="space-y-4">
+          {mockData?.recommendations?.map((rec, index) => (
+            <div key={index} className="border border-border rounded-lg p-4">
+              <div className="flex items-start space-x-3 mb-3">
+                <Icon name="AlertCircle" size={16} className="text-warning mt-0.5" />
+                <div className="flex-1">
+                  <div className="flex items-center space-x-2 mb-2">
+                    <h4 className="text-sm font-semibold text-foreground">{rec?.header}</h4>
+                    <span className={`px-2 py-1 rounded-full border text-xs font-medium ${getPriorityColor(rec?.priority)}`}>
+                      {rec?.priority?.charAt(0)?.toUpperCase() + rec?.priority?.slice(1)} Priority
+                    </span>
+                  </div>
+                  <p className="text-sm text-muted-foreground mb-3">{rec?.description}</p>
+                  
+                  <div>
+                    <span className="text-xs text-muted-foreground">Example Implementation:</span>
+                    <div className="bg-muted/30 rounded p-2 mt-1">
+                      <code className="text-xs text-foreground font-mono">{rec?.example}</code>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
-        <div className="mt-2 w-full bg-muted rounded-full h-1.5">
-          <div
-            className={`h-1.5 rounded-full transition-all duration-1000 ease-out ${
-              securityScore >= 80 ? 'bg-success' : securityScore >= 60 ? 'bg-warning' : 'bg-error'
-            }`}
-            style={{ width: `${securityScore}%` }}
-          />
+      </div>
+      {/* Security Headers Best Practices */}
+      <div className="bg-card border border-border rounded-lg p-6">
+        <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center space-x-2">
+          <Icon name="BookOpen" size={20} />
+          <span>Security Headers Best Practices</span>
+        </h3>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-3">
+            <div className="flex items-start space-x-2">
+              <Icon name="CheckCircle" size={16} className="text-success mt-0.5" />
+              <div>
+                <h4 className="text-sm font-medium text-foreground">Content Security Policy</h4>
+                <p className="text-xs text-muted-foreground">Prevents XSS attacks by controlling resource loading</p>
+              </div>
+            </div>
+            <div className="flex items-start space-x-2">
+              <Icon name="CheckCircle" size={16} className="text-success mt-0.5" />
+              <div>
+                <h4 className="text-sm font-medium text-foreground">Strict Transport Security</h4>
+                <p className="text-xs text-muted-foreground">Enforces HTTPS connections for enhanced security</p>
+              </div>
+            </div>
+            <div className="flex items-start space-x-2">
+              <Icon name="CheckCircle" size={16} className="text-success mt-0.5" />
+              <div>
+                <h4 className="text-sm font-medium text-foreground">X-Frame-Options</h4>
+                <p className="text-xs text-muted-foreground">Prevents clickjacking attacks through frame embedding</p>
+              </div>
+            </div>
+          </div>
+          
+          <div className="space-y-3">
+            <div className="flex items-start space-x-2">
+              <Icon name="CheckCircle" size={16} className="text-success mt-0.5" />
+              <div>
+                <h4 className="text-sm font-medium text-foreground">X-Content-Type-Options</h4>
+                <p className="text-xs text-muted-foreground">Prevents MIME type confusion attacks</p>
+              </div>
+            </div>
+            <div className="flex items-start space-x-2">
+              <Icon name="CheckCircle" size={16} className="text-success mt-0.5" />
+              <div>
+                <h4 className="text-sm font-medium text-foreground">Referrer Policy</h4>
+                <p className="text-xs text-muted-foreground">Controls referrer information disclosure</p>
+              </div>
+            </div>
+            <div className="flex items-start space-x-2">
+              <Icon name="CheckCircle" size={16} className="text-success mt-0.5" />
+              <div>
+                <h4 className="text-sm font-medium text-foreground">Permissions Policy</h4>
+                <p className="text-xs text-muted-foreground">Controls browser feature access and privacy</p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
